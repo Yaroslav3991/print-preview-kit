@@ -4,7 +4,7 @@
 
 **Preview HTML on paper, check page breaks and print from the browser.**
 
-[Open the playground](https://yaroslav3991.github.io/print-preview-kit/) · [Download the offline demo](https://raw.githubusercontent.com/Yaroslav3991/print-preview-kit/main/playground/index.html)
+[Open the playground](https://yaroslav3991.github.io/print-preview-kit/) · [npm](https://www.npmjs.com/package/print-preview-kit) · [Download the offline demo](https://raw.githubusercontent.com/Yaroslav3991/print-preview-kit/main/playground/index.html)
 
 </div>
 
@@ -23,10 +23,8 @@ Keep an invoice total together, start an appendix on a new page or check how a r
 
 ## Quick start
 
-Install the current version from GitHub.
-
 ```sh
-npm install github:Yaroslav3991/print-preview-kit
+npm install print-preview-kit
 ```
 
 Give the preview a height. The source can stay hidden.
@@ -42,7 +40,7 @@ Give the preview a height. The source can stay hidden.
 <button id="print" type="button" disabled>Print</button>
 ```
 
-Run this in a browser module after the elements exist.
+Run this in a browser module after the elements exist. Use a bundler or an import map to resolve `print-preview-kit/preview`.
 
 ```js
 import { mountPreview } from 'print-preview-kit/preview'

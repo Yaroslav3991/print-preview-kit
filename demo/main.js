@@ -25,7 +25,7 @@ function selected(key) {
 }
 
 function choose(key, value) {
-  for (const el of document.querySelectorAll('[data-' + key + ']')) {
+  for (const el of document.querySelectorAll('button[data-' + key + ']')) {
     el.setAttribute('aria-pressed', el.dataset[key] === value)
   }
 }
@@ -128,6 +128,8 @@ async function refresh() {
       preview = first
     }
     if (request !== serial) return
+    const latestZoom = settings().zoom
+    if (latestZoom !== options.zoom) preview.setZoom(latestZoom)
     const n = preview.pageCount
     $('#summary').textContent = n + (n === 1 ? ' page' : ' pages') + ' · ' + options.size + ' · ' + width + ' × ' + height + ' mm'
     if (preview.overflow.length) throw new Error('A block is too large. Reduce margins or choose a larger sheet.')
@@ -147,6 +149,7 @@ for (const key of ['kind', 'orientation', 'color', 'tab', 'theme']) {
     button.onclick = () => {
       choose(key, value)
       if (key === 'tab') {
+        if (tab !== value) $('#snippet').parentElement.scrollTo(0, 0)
         tab = value
         renderCode()
       } else {
@@ -177,10 +180,8 @@ zoom.onchange = () => {
   renderCode()
 }
 function step(direction) {
-  const frame = target.querySelector('iframe')?.contentDocument
-  const page = frame?.querySelector('.ppk-page')
-  if (!page) return
-  const scale = page.getBoundingClientRect().width / page.offsetWidth
+  if (!preview) return
+  const { scale } = preview
   const levels = Array.from(zoom.options, option => Number(option.value)).filter(Number.isFinite)
   if (direction < 0) levels.reverse()
   const next = levels.find(n => (n - scale) * direction > .01)

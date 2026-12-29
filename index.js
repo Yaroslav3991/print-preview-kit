@@ -23,7 +23,21 @@ export function pageLayout(options = {}) {
   }
   const width = orientation === 'portrait' ? short : long
   const height = orientation === 'portrait' ? long : short
-  return { width, height, margin, contentWidth: width - margin * 2, contentHeight: height - margin * 2 }
+  // All paper sizes fit in safe integers at this scale. Preserve finer margins directly.
+  const scale = 1e13
+  const inset = Math.round(margin * scale)
+  const content = side => inset / scale === margin
+    ? (side * scale - 2 * inset) / scale
+    : side - 2 * margin
+  return { width, height, margin, contentWidth: content(width), contentHeight: content(height) }
+}
+
+// Kahan summation keeps long runs of fractional heights from drifting across a page break.
+function addHeight(total, height) {
+  const adjusted = height - total.error
+  const sum = total.height + adjusted
+  total.error = (sum - total.height) - adjusted
+  total.height = sum
 }
 
 /** Pack ordered, indivisible blocks, returning their original zero-based indices. */
@@ -34,9 +48,10 @@ export function paginate(blocks, capacity) {
   }
   const pages = []
   const overflow = []
-  let used = 0
+  const exceeds = height => height - capacity > Number.EPSILON * capacity
+  const used = { height: 0, error: 0 }
+  const group = { height: 0, error: 0 }
   let first = 0
-  let groupHeight = 0
   for (const [i, block] of blocks.entries()) {
     if (!block || typeof block !== 'object') throw new TypeError('Expected a block at index ' + i)
     const { height, breakBefore = false, keepWithNext = false } = block
@@ -46,21 +61,21 @@ export function paginate(blocks, capacity) {
     if (typeof breakBefore !== 'boolean' || typeof keepWithNext !== 'boolean') {
       throw new TypeError('breakBefore and keepWithNext must be boolean at index ' + i)
     }
-    if (height > capacity) overflow.push(i)
+    if (exceeds(height)) overflow.push(i)
 
     // Grow the group only while it could fit on a fresh page.
-    groupHeight += height
+    addHeight(group, height)
     const next = blocks[i + 1]
-    if (keepWithNext && next && !next.breakBefore && groupHeight + next.height <= capacity) continue
+    if (keepWithNext && next && !next.breakBefore && !exceeds(group.height + next.height)) continue
 
-    if (!pages.length || blocks[first].breakBefore || used + groupHeight > capacity) {
+    if (!pages.length || blocks[first].breakBefore || exceeds(used.height + group.height)) {
       pages.push([])
-      used = 0
+      used.height = used.error = 0
     }
     const page = pages.at(-1)
     while (first <= i) page.push(first++)
-    used += groupHeight
-    groupHeight = 0
+    addHeight(used, group.height)
+    group.height = group.error = 0
   }
   return { pages, overflow }
 }

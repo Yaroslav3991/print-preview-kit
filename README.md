@@ -55,7 +55,7 @@ if (!target || !source || !(button instanceof HTMLButtonElement)) {
 }
 
 const preview = await mountPreview(target, source, { size: 'A4', margin: 12 })
-button.disabled = preview.overflow.length > 0
+button.disabled = !preview.pageCount || preview.overflow.length > 0
 button.onclick = () => preview.print()
 ```
 
@@ -74,11 +74,13 @@ The example creates two pages. Choose **Save as PDF** in the print dialog if you
 ```js
 await preview.update({ size: 'Letter', orientation: 'landscape' })
 preview.setZoom('width')
-console.log(preview.pageCount, preview.overflow)
-button.disabled = preview.overflow.length > 0
+console.log(preview.pageCount, preview.overflow, preview.scale)
+button.disabled = !preview.pageCount || preview.overflow.length > 0
 ```
 
-Call `await preview.update()` after changing the source or its styles. Zoom changes the view without repaginating. Call `preview.destroy()` when removing the preview.
+Call `await preview.update()` after changing the source or its styles. Resizing the preview recalculates page breaks from the captured content so media queries can adapt. Zoom only changes the view. Read `preview.scale` for the actual scale in any zoom mode (`1` means 100%).
+
+Disable printing during an update. A newer update supersedes the previous one. If an image or linked stylesheet fails to load, or resources take longer than 10 seconds, the update rejects and the previous preview stays visible. Show the error and retry before printing. Call `preview.destroy()` to cancel pending work and remove the preview.
 
 ## What goes on a page
 
@@ -86,13 +88,16 @@ Each direct child element of the source is one indivisible block. Wrap text in p
 
 - `data-page-break` starts a new page before the block.
 - `data-keep-next` keeps the block with its successor when they fit. A forced break takes priority.
-- `preview.overflow` lists the zero-based indices of blocks that exceed the printable width or height. Printing is blocked for an empty or overflowing document. Resize or split oversized blocks, then call `update()`.
+- Children with `display: none` take no space. Give each visible direct child its own layout box. A direct child with `display: contents` cannot be measured and blocks printing.
+- `preview.overflow` lists the zero-based indices of oversized or unmeasurable blocks in the original source. Printing is blocked for an empty or overflowing document. Resize or split oversized blocks, then call `update()`.
 
 Use trusted HTML. The preview copies stylesheets and style elements from the document head, images, current form values and canvas content. File selections, shadow DOM, scripts and embedded frames are outside its scope. Keep layout rules consistent across screen and print. The preview uses screen measurements, so print-only size changes can affect the final result.
 
 ## Styling
 
 Each sheet gets a copy of the source container with that page's children. Let the kit handle container layout. Style the document through classes on the blocks and theme the preview through its target.
+
+The snapshot carries over `class`, `lang`, `dir`, `data-theme` and inline CSS variables from `html` and `body`. It also reads rules inserted into head `<style>` elements with `insertRule()`. Put document styles on the source or its children if they normally depend on a wrapper outside the source.
 
 ```css
 .summary { font: 12pt/1.5 Georgia, serif }
@@ -124,6 +129,8 @@ Include spacing in each height and use the same units as the page capacity. Set 
 ## Development
 
 From a repository clone, run `node --test` and `npm run build:demo`. Open [playground/index.html](https://github.com/Yaroslav3991/print-preview-kit/blob/main/playground/index.html) locally.
+
+[CI](https://github.com/Yaroslav3991/print-preview-kit/actions/workflows/ci.yml) installs the packed tarball in temporary projects. It checks strict TypeScript usage and exercises the preview and demo in Chromium, Firefox and WebKit. Chromium also prints a copy of the preview frame to PDF. The tests compare page counts, physical dimensions and per-page text. Playwright and PDF.js are only installed in the test project.
 
 ## License
 

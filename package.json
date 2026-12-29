@@ -23,6 +23,7 @@
     "index.d.ts",
     "preview.js",
     "preview.d.ts",
+    "sheets.js",
     "source.js"
   ],
   "scripts": {

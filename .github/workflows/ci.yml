@@ -40,11 +40,12 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/browsers"
           npm pack --pack-destination "$RUNNER_TEMP/browsers"
-          cp checks/browser.mjs checks/playground.mjs playground/index.html "$RUNNER_TEMP/browsers/"
+          cp checks/*.mjs playground/index.html "$RUNNER_TEMP/browsers/"
           cd "$RUNNER_TEMP/browsers"
-          npm install --no-save --no-audit --no-fund --ignore-scripts ./print-preview-kit-*.tgz playwright@1.66.1
+          npm install --no-save --no-audit --no-fund --ignore-scripts ./print-preview-kit-*.tgz playwright@1.66.1 pdfjs-dist@5.4.624
           ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
           for engine in chromium firefox webkit; do
             node browser.mjs "$engine"
             node playground.mjs "$engine"
           done
+          node pdf.mjs

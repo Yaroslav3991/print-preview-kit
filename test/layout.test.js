@@ -31,6 +31,33 @@ test('invalid formats or margins cannot produce unusable pages', () => {
   assert.equal(pageLayout({ size: 'A5', margin: 73.5 }).contentWidth, 1)
 })
 
+test('decimal margins preserve exact fits, including narrow printable areas', () => {
+  const letter = pageLayout({ size: 'Letter', margin: 0.3 })
+  assert.equal(letter.contentHeight, 278.8)
+  assert.deepEqual(paginate([{ height: 278.8 }], letter.contentHeight).overflow, [])
+  assert.equal(pageLayout({ size: 'Letter', margin: 107.9 }).contentWidth, 0.1)
+  assert.equal(pageLayout({ margin: 73.04 }).contentWidth, 63.92)
+  assert.ok(pageLayout({ margin: 104.99999999999999 }).contentWidth > 0)
+})
+
+test('fractional blocks fit exactly without hiding real excess at any scale', () => {
+  for (const scale of [1, 1e-12, 1e12]) {
+    const capacity = 0.3 * scale
+    const blocks = [{ height: 0.1 * scale }, { height: 0.2 * scale },
+      { height: 1e-9 * scale }, { height: 0.300000001 * scale }]
+    assert.deepEqual(paginate(blocks, capacity), { pages: [[0, 1], [2], [3]], overflow: [3] })
+  }
+})
+
+test('many fractional heights fill one sheet with or without keepWithNext', () => {
+  for (const keepWithNext of [false, true]) {
+    const blocks = Array.from({ length: 10000 }, () => ({ height: 0.1, keepWithNext }))
+    blocks.push({ height: 0.000001 })
+    const { pages } = paginate(blocks, 1000)
+    assert.deepEqual(pages.map(page => page.length), [10000, 1])
+  }
+})
+
 test('exact fits, leading breaks and oversized blocks never create blank pages', () => {
   assert.deepEqual(paginate([], 10), { pages: [], overflow: [] })
   const blocks = [

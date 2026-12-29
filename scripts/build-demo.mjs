@@ -5,11 +5,12 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const data = (mime, value) => 'data:' + mime + ';base64,' + Buffer.from(value).toString('base64')
 const moduleUrl = js => data('text/javascript', js)
-const imports = {
-  'print-preview-kit': moduleUrl(read('index.js')),
-  'print-preview-kit/preview': moduleUrl(read('preview.js')
-    .replace("'./index.js'", "'print-preview-kit'").replace("'./source.js'", "'source'")),
-  source: moduleUrl(read('source.js')),
+// Data URLs have no base for relative imports. Use the same packaged modules offline.
+const modules = { index: 'print-preview-kit', preview: 'print-preview-kit/preview', source: 'source', sheets: 'sheets' }
+const imports = {}
+for (const [file, name] of Object.entries(modules)) {
+  const js = read(file + '.js').replace(/from '\.\/(\w+)\.js'/g, (_, dep) => "from '" + modules[dep] + "'")
+  imports[name] = moduleUrl(js)
 }
 const styles = read('demo/styles.css')
   .replace('@manrope@', data('font/woff2', readFileSync('demo/fonts/manrope.woff2')))

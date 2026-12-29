@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: |
+          npm test
+          npm run build:demo
+          git diff --exit-code -- playground/index.html
+      - name: Compile and run a consumer of the installed tarball
+        run: |
+          mkdir "$RUNNER_TEMP/consumer"
+          npm pack --pack-destination "$RUNNER_TEMP/consumer"
+          cp checks/consumer.mts "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm install --no-save --no-audit --no-fund --ignore-scripts ./print-preview-kit-*.tgz typescript@5.9.3
+          ./node_modules/.bin/tsc --strict --module nodenext --target es2022 --resolveJsonModule consumer.mts
+          node consumer.mjs
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the installed browser API and standalone playground
+        run: |
+          mkdir "$RUNNER_TEMP/browsers"
+          npm pack --pack-destination "$RUNNER_TEMP/browsers"
+          cp checks/browser.mjs checks/playground.mjs playground/index.html "$RUNNER_TEMP/browsers/"
+          cd "$RUNNER_TEMP/browsers"
+          npm install --no-save --no-audit --no-fund --ignore-scripts ./print-preview-kit-*.tgz playwright@1.66.1
+          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+          for engine in chromium firefox webkit; do
+            node browser.mjs "$engine"
+            node playground.mjs "$engine"
+          done

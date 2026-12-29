@@ -1,0 +1,50 @@
+{
+  "name": "print-preview-kit",
+  "version": "0.1.0",
+  "description": "Preview HTML blocks on real paper sizes and print from the browser. Zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./preview": {
+      "types": "./preview.d.ts",
+      "default": "./preview.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "preview.js",
+    "preview.d.ts",
+    "source.js"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "build:demo": "node scripts/build-demo.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yaroslav3991/print-preview-kit.git"
+  },
+  "homepage": "https://yaroslav3991.github.io/print-preview-kit/",
+  "bugs": {
+    "url": "https://github.com/Yaroslav3991/print-preview-kit/issues"
+  },
+  "keywords": [
+    "print-preview",
+    "print",
+    "pagination",
+    "html",
+    "a4",
+    "pdf",
+    "typescript",
+    "zero-dependencies"
+  ]
+}

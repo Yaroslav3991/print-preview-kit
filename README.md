@@ -4,6 +4,10 @@
 
 **Preview HTML on paper, check page breaks and print from the browser.**
 
+[![npm version](https://img.shields.io/npm/v/print-preview-kit?color=234be3)](https://www.npmjs.com/package/print-preview-kit)
+[![CI](https://github.com/Yaroslav3991/print-preview-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Yaroslav3991/print-preview-kit/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-35405c)](https://github.com/Yaroslav3991/print-preview-kit/blob/main/LICENSE)
+
 [Open the playground](https://yaroslav3991.github.io/print-preview-kit/) · [npm](https://www.npmjs.com/package/print-preview-kit) · [Download the offline demo](https://raw.githubusercontent.com/Yaroslav3991/print-preview-kit/main/playground/index.html)
 
 </div>
